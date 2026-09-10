@@ -112,7 +112,9 @@ export function Table({ children }: { children: ReactNode }) {
 export function THead({ children }: { children: ReactNode }) {
   return <thead className="bg-slate-50">{children}</thead>;
 }
-export function Th({ children }: { children: ReactNode }) {
+// children is optional: tables use a bare <Th /> for the trailing
+// actions column, which has no visible header text.
+export function Th({ children }: { children?: ReactNode }) {
   return <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{children}</th>;
 }
 export function Td({ children, className = "", colSpan }: { children: ReactNode; className?: string; colSpan?: number }) {
