@@ -78,10 +78,26 @@ export class AuthError extends Error {
   }
 }
 
-/** Require a valid session, optionally restricted to a set of roles. */
+/**
+ * Require a valid session, optionally restricted to a set of roles.
+ *
+ * Also confirms the session's userId still exists in the database — a
+ * cookie signed before a database reset/reseed (or a deleted user) would
+ * otherwise pass signature verification but reference rows that no longer
+ * exist, and every downstream query keyed on that id (recordAudit's actorId
+ * FK, company-scoped lookups, ...) would fail with a raw "record not found"
+ * error instead of a clean "please log in again".
+ */
 export async function requireUser(allowedRoles?: Role[]): Promise<SessionPayload> {
   const session = await getSession();
   if (!session) throw new AuthError("Not authenticated", 401);
+
+  const user = await prisma.user.findUnique({ where: { id: session.userId } });
+  if (!user) {
+    await clearSessionCookie();
+    throw new AuthError("Session expired — please log in again.", 401);
+  }
+
   if (allowedRoles && !allowedRoles.includes(session.role)) {
     throw new AuthError("Not authorized for this action", 403);
   }
